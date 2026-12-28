@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#08070f">
+<title>节拍里的增长｜从音乐节流量到城市文旅经济的数字观察</title>
+<!--
+  新媒体数据分析与应用 · 期末作业 H5（完整 9 页）
+  选题：节拍里的增长——从音乐节流量到城市文旅经济的数字观察
+
+  单文件 H5：双击 index.html 即可打开，无需联网、无需安装依赖。
+  要素：音乐（Web Audio 合成 102BPM 节拍，可换 mp3）／图表（SVG+CSS 手绘，无 CDN）／
+        文本／图片（assets/cover.jpg、assets/outro.jpg）／超链接（页内锚点 + 官方与媒体来源）。
+
+  【换背景音乐】把下面注释去掉，音乐文件放 assets 目录即可：
+  <audio id="bgmFile" src="assets/music.mp3" loop preload="auto"></audio>
+
+  【宽屏适配】≥1000px 内容栏加宽、图例等小字放大；≥1200px 在 2–8 页两侧显示栏目信息与数据便签
+        （JS 内 RAILS 配置，侧栏紧贴内容栏外侧自适应，数值均取自各页已核实数据，请勿新增未核实数字）。
+
+  【数据口径】所有数字均来自公开报告与媒体报道，每页图表下方标注来源，第 9 页汇总。
+  框架中未能核实的说法已替换为可核实数据；漏斗与事件研究图为方法示意，不代表真实估计值。
+-->
+<style>
+:root{
+  --ink:#08070f;--pink:#ff2d78;--orange:#ff9b45;--violet:#8a5bff;--cyan:#3ee6d6;
+  --muted:rgba(255,255,255,.58);--line:rgba(255,255,255,.16);
+  --font:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",system-ui,-apple-system,sans-serif;
+  --cw:620px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--ink)}
+body{font-family:var(--font);color:#fff;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+button,input{font-family:inherit;color:inherit}
+button{border:0;background:none;cursor:pointer}
+#app{position:relative;width:100%;height:100vh;height:100dvh;overflow:hidden;isolation:isolate}
+
+/* ---------- 分页 ---------- */
+.pages{position:absolute;inset:0;transition:transform .9s cubic-bezier(.76,0,.24,1);will-change:transform}
+.page{position:absolute;left:0;width:100%;height:100%;overflow:hidden}
+.topbar{position:absolute;z-index:30;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;
+  padding:calc(env(safe-area-inset-top,0px) + 16px) 18px 0 18px;pointer-events:none}
+.brand{font-size:10px;letter-spacing:.2em;color:rgba(255,255,255,.6);text-transform:uppercase}
+.brand b{color:#fff;font-weight:600}
+.music-btn{pointer-events:auto;display:flex;align-items:center;gap:8px;padding:7px 13px;border:1px solid var(--line);
+  border-radius:999px;background:rgba(10,9,20,.5);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  font-size:11px;letter-spacing:.06em;transition:border-color .3s,background .3s}
+.music-btn[aria-pressed="true"]{border-color:rgba(255,45,120,.65);background:rgba(255,45,120,.14)}
+.eq{display:flex;align-items:flex-end;gap:2px;height:13px}
+.eq i{display:block;width:2px;height:4px;border-radius:2px;background:var(--pink)}
+.music-on .eq i{animation:eq .8s ease-in-out infinite alternate}
+.music-on .eq i:nth-child(2){animation-duration:.62s;animation-delay:.1s}
+.music-on .eq i:nth-child(3){animation-duration:.94s;animation-delay:.22s}
+.music-on .eq i:nth-child(4){animation-duration:.7s;animation-delay:.32s}
+@keyframes eq{from{height:3px}to{height:13px}}
+
+/* ---------- 通用排版 ---------- */
+.page-inner{position:relative;z-index:3;height:100%;max-width:var(--cw);margin:0 auto;
+  padding:calc(env(safe-area-inset-top,0px) + 62px) 20px calc(env(safe-area-inset-bottom,0px) + 48px);
+  display:flex;flex-direction:column;align-items:center;justify-content:flex-start;text-align:center;
+  gap:clamp(6px,1.4vh,13px);overflow-y:auto;scrollbar-width:none}
+.page-inner::-webkit-scrollbar{display:none}
+/* 内容不溢出时垂直居中；溢出时自动折叠，保证顶部不被裁且可滚动 */
+.page-inner::before,.page-inner::after{content:"";display:block;flex:0 0 0;height:0}
+.page-inner::before{margin-top:auto}
+.page-inner::after{margin-bottom:auto}
+.page-inner.dense{gap:clamp(5px,1.1vh,10px)}
+.page-inner.dense .panel{padding:clamp(8px,1.5vw,12px)}
+.page-inner.dense .src{font-size:8.6px;line-height:1.45}
+.page-inner.dense .compare{gap:6px}
+.page-inner.dense .slider-col{padding:9px}
+.page-inner.dense .slider-col .big{font-size:clamp(17px,4.6vw,22px)}
+.page-inner.dense .sec-sub{font-size:10px}
+.eyebrow{font-size:9.5px;letter-spacing:.26em;color:rgba(255,255,255,.58);text-transform:uppercase}
+.eyebrow .ci{display:inline-block;width:14px;height:1px;background:var(--pink);vertical-align:middle;margin-right:7px}
+.sec-title{margin:0;font-size:clamp(23px,6.4vw,36px);font-weight:800;letter-spacing:.02em;line-height:1.2}
+.sec-sub{margin:0;font-size:clamp(10.5px,3vw,13.5px);line-height:1.6;color:var(--muted);letter-spacing:.04em}
+.rule{width:40px;height:2px;border-radius:2px;background:linear-gradient(90deg,var(--pink),var(--orange))}
+.grad-text{background:linear-gradient(100deg,#fff 8%,#ffd3e4 42%,var(--pink) 72%,var(--orange) 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent}
+.reveal{opacity:0;transform:translateY(20px)}
+.reveal.in{animation:rise .8s cubic-bezier(.2,.8,.2,1) forwards;animation-delay:var(--d,0s)}
+@keyframes rise{to{opacity:1;transform:translateY(0)}}
+.panel{width:100%;background:rgba(255,255,255,.045);border:1px solid var(--line);border-radius:15px;
+  padding:clamp(9px,1.8vw,14px);text-align:left}
+.panel-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:8px}
+.panel-h b{font-size:12.5px;letter-spacing:.05em}
+.panel-h span{font-size:9.5px;color:rgba(255,255,255,.42)}
+.src{font-size:9px;line-height:1.55;color:rgba(255,255,255,.38);letter-spacing:.01em}
+.src b{color:rgba(255,255,255,.62);font-weight:500}
+.tag{display:inline-block;padding:3px 9px;border:1px solid var(--line);border-radius:999px;
+  font-size:9.5px;color:rgba(255,255,255,.7);letter-spacing:.04em}
+.hl{color:var(--orange);font-weight:700}
+.hl2{color:var(--cyan);font-weight:700}
+
+/* ---------- 图表组件 ---------- */
+.bars{display:flex;align-items:flex-end;justify-content:space-around;gap:8px;height:clamp(98px,15vh,145px);width:100%}
+.bar-group{display:flex;flex-direction:column;align-items:center;gap:5px;flex:1;height:100%}
+.bar-col{height:100%;width:100%;max-width:36px;display:flex;align-items:flex-end}
+.bar-fill{width:100%;height:var(--h);border-radius:6px 6px 2px 2px;background:linear-gradient(180deg,var(--pink),var(--orange));
+  transform:scaleY(0);transform-origin:bottom;transition:transform 1.1s cubic-bezier(.2,.8,.2,1)}
+.bar-fill.alt{background:linear-gradient(180deg,var(--violet),var(--cyan))}
+.page.active .bar-fill{transform:scaleY(1)}
+.bar-val{font-size:10.5px;font-weight:800;font-variant-numeric:tabular-nums}
+.bar-lab{font-size:9.5px;color:var(--muted);white-space:nowrap}
+.legend-row{display:flex;gap:14px;justify-content:center;font-size:9.5px;color:var(--muted);margin-top:2px}
+.legend-row i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.compare{display:flex;flex-direction:column;gap:9px;width:100%}
+.cmp-row{display:grid;grid-template-columns:1fr auto;gap:4px 8px;align-items:center}
+.cmp-row .lbl{font-size:10.5px;color:rgba(255,255,255,.8)}
+.cmp-row .val{font-size:11px;font-weight:800;font-variant-numeric:tabular-nums}
+.cmp-track{grid-column:1/-1;height:9px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}
+.cmp-fill{height:100%;border-radius:99px;width:0;background:linear-gradient(90deg,var(--pink),var(--orange));
+  transition:width 1.2s cubic-bezier(.2,.8,.2,1)}
+.cmp-fill.cy{background:linear-gradient(90deg,var(--violet),var(--cyan))}
+.page.active .cmp-fill{width:var(--w)}
+.chips{display:flex;gap:7px;flex-wrap:wrap;justify-content:center}
+.chip{font-size:10px;padding:7px 12px;border:1px solid var(--line);border-radius:999px;
+  color:rgba(255,255,255,.8);background:rgba(255,255,255,.03);transition:.2s}
+.chip:hover{border-color:var(--pink);color:#fff;background:rgba(255,45,120,.12)}
+.funnel{display:flex;flex-direction:column;align-items:center;gap:5px;width:100%;max-width:370px}
+.fn-layer{position:relative;width:var(--w);min-height:clamp(32px,4.6vh,42px);display:flex;align-items:center;justify-content:center;gap:8px;
+  border:1px solid rgba(255,45,120,.34);border-radius:8px;cursor:pointer;font-size:10.5px;font-weight:600;letter-spacing:.03em;
+  background:linear-gradient(100deg,rgba(255,45,120,.24),rgba(255,155,69,.12));transition:transform .25s,background .25s,box-shadow .25s}
+.fn-layer:hover{transform:scale(1.025);background:linear-gradient(100deg,rgba(255,45,120,.4),rgba(255,155,69,.2))}
+.fn-layer.hot{border-color:var(--pink);box-shadow:0 0 22px rgba(255,45,120,.28)}
+.fn-layer small{font-size:9px;color:rgba(255,255,255,.6);font-weight:400}
+.fn-badge{position:absolute;right:-6px;top:-9px;font-size:8.5px;padding:2px 7px;border-radius:99px;
+  background:var(--pink);color:#fff;white-space:nowrap}
+.city-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%}
+.city-card{background:rgba(255,255,255,.045);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:left}
+.city-card b{font-size:12px}
+.city-card .num{font-size:clamp(14px,4vw,19px);font-weight:800;color:var(--orange);line-height:1.2;margin-top:3px}
+.city-card p{font-size:9px;line-height:1.5;color:var(--muted);margin:5px 0 0}
+.svg-chart{width:100%;height:clamp(110px,16vh,150px);display:block}
+.svg-chart text{font-family:var(--font)}
+.slider-wrap{width:100%}
+.slider-titles{display:flex;justify-content:space-between;font-size:10.5px;margin-bottom:7px;color:var(--muted)}
+.slider-titles b{color:#fff}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:99px;outline:none;
+  background:linear-gradient(90deg,var(--pink),var(--orange),var(--cyan));cursor:pointer}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:#fff;
+  box-shadow:0 0 0 4px rgba(255,255,255,.18);cursor:pointer}
+input[type=range]::-moz-range-thumb{width:20px;height:20px;border:0;border-radius:50%;background:#fff;cursor:pointer}
+.slider-out{display:flex;gap:8px;width:100%}
+.slider-col{flex:1;padding:11px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.035);
+  text-align:left;transition:opacity .3s,transform .3s,border-color .3s,background .3s}
+.slider-col.on{border-color:var(--pink);background:rgba(255,45,120,.11);transform:translateY(-3px)}
+.slider-col.off{opacity:.4}
+.slider-col b{font-size:11px}
+.slider-col .big{font-size:clamp(19px,5.4vw,26px);font-weight:800;letter-spacing:-.02em;margin:4px 0 2px}
+.slider-col p{font-size:9px;line-height:1.5;color:var(--muted);margin:0}
+.lens-text{font-size:10.5px;line-height:1.6;color:rgba(255,255,255,.8)}
+.src-list{display:flex;flex-direction:column;gap:5px;width:100%;text-align:left}
+.src-list a,.src-list span{font-size:9.5px;line-height:1.5;color:rgba(255,255,255,.62);
+  border-bottom:1px dashed rgba(255,255,255,.13);padding-bottom:5px;display:block}
+.src-list a:hover{color:#fff;border-color:var(--pink)}
+.cond-list{display:flex;flex-direction:column;gap:8px;width:100%}
+.cond{display:flex;gap:11px;align-items:flex-start;padding:11px;border:1px solid var(--line);
+  border-radius:12px;background:rgba(255,255,255,.04);text-align:left}
+.cond .idx{font-size:19px;font-weight:800;color:var(--pink);line-height:1}
+.cond b{font-size:12px}
+.cond p{font-size:10px;color:var(--muted);line-height:1.55;margin:4px 0 0}
+.quote{font-size:clamp(14px,4.1vw,19px);font-weight:600;line-height:1.65;letter-spacing:.02em}
+.btn-row{display:flex;gap:9px;flex-wrap:wrap;justify-content:center}
+.btn{font-size:11px;letter-spacing:.05em;padding:9px 16px;border:1px solid var(--line);border-radius:999px;
+  transition:border-color .2s,background .2s,transform .2s}
+.btn:hover{border-color:var(--pink);background:rgba(255,45,120,.12);transform:translateY(-2px)}
+.btn.primary{background:linear-gradient(100deg,var(--pink),var(--orange));border-color:transparent;font-weight:700}
+
+/* ---------- 封面 / 钩子 ---------- */
+.p1-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 38%;
+  transform:scale(1.05);animation:slowzoom 16s ease-in-out infinite alternate}
+@keyframes slowzoom{to{transform:scale(1.14)}}
+.p1-veil{position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,5,16,.86) 0%,rgba(6,5,16,.4) 26%,
+  rgba(6,5,16,.28) 48%,rgba(6,5,16,.72) 74%,#08070f 100%)}
+.p1-glow{position:absolute;inset:0;background:radial-gradient(60% 30% at 50% 12%,rgba(138,91,255,.2),transparent 70%),
+  radial-gradient(70% 35% at 20% 70%,rgba(255,45,120,.16),transparent 70%)}
+.p1-scan{position:absolute;inset:0;opacity:.2;pointer-events:none;
+  background:repeating-linear-gradient(180deg,rgba(255,255,255,.035) 0 1px,transparent 1px 4px)}
+.p2-bg,.p3-bg,.p4-bg,.p5-bg,.p6-bg,.p7-bg,.p8-bg,.p9-bg{position:absolute;inset:0;background:
+  radial-gradient(110% 60% at 50% -8%,rgba(138,91,255,.2),transparent 62%),
+  radial-gradient(80% 55% at 108% 106%,rgba(255,45,120,.14),transparent 62%),
+  radial-gradient(70% 50% at -10% 70%,rgba(62,230,214,.07),transparent 62%),#08070f}
+.p2-bg::after,.p3-bg::after,.p4-bg::after,.p5-bg::after,.p6-bg::after,.p7-bg::after,.p8-bg::after,.p9-bg::after{
+  content:"";position:absolute;inset:0;opacity:.45;
+  background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);
+  background-size:38px 38px;-webkit-mask-image:linear-gradient(180deg,transparent,#000 35%,#000 70%,transparent);
+  mask-image:linear-gradient(180deg,transparent,#000 35%,#000 70%,transparent)}
+.kicker{display:inline-flex;align-items:center;gap:8px;padding:6px 13px;border:1px solid var(--line);border-radius:999px;
+  font-size:9.5px;letter-spacing:.16em;color:rgba(255,255,255,.78);background:rgba(10,9,20,.28)}
+.kicker .pulse{width:6px;height:6px;border-radius:50%;background:var(--pink);box-shadow:0 0 10px var(--pink);animation:pulse 1.6s infinite}
+@keyframes pulse{50%{opacity:.35;transform:scale(.7)}}
+h1{margin:0;font-size:clamp(44px,12.8vw,86px);line-height:1.06;font-weight:800;letter-spacing:.02em;text-shadow:0 8px 46px rgba(255,45,120,.28)}
+.title-sub{margin:0;font-size:clamp(13px,4vw,20px);font-weight:500;line-height:1.6;letter-spacing:.05em;color:rgba(255,255,255,.9)}
+.title-sub span{color:var(--cyan)}
+.neon-line{width:min(250px,60vw);height:1px;background:linear-gradient(90deg,transparent,var(--pink),var(--orange),transparent);box-shadow:0 0 14px rgba(255,45,120,.6)}
+.subtitle{margin:0;font-size:clamp(12px,3.6vw,17px);letter-spacing:.1em;color:rgba(255,255,255,.76)}
+.subtitle::before,.subtitle::after{content:"";display:inline-block;width:12px;height:1px;background:rgba(255,255,255,.4);vertical-align:middle;margin:0 9px}
+.wave{display:flex;align-items:center;justify-content:center;gap:4px;height:24px;opacity:.75}
+.wave i{display:block;width:3px;border-radius:3px;background:linear-gradient(180deg,var(--pink),var(--orange));animation:wave 1.1s ease-in-out infinite alternate}
+@keyframes wave{from{height:5px}to{height:22px}}
+.cta{position:relative;display:inline-flex;align-items:center;gap:12px;padding:15px 32px;border-radius:999px;
+  font-size:clamp(14px,4.3vw,17px);font-weight:700;letter-spacing:.14em;overflow:hidden;
+  background:linear-gradient(100deg,var(--pink),var(--orange));box-shadow:0 12px 40px rgba(255,45,120,.38),inset 0 1px 0 rgba(255,255,255,.3);
+  transition:transform .25s,box-shadow .25s}
+.cta:hover{transform:translateY(-3px);box-shadow:0 18px 50px rgba(255,45,120,.55)}
+.cta .arrow{font-size:19px;transition:transform .25s}
+.cta:hover .arrow{transform:translateX(5px)}
+.cta::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.5),transparent);transform:skewX(-20deg);animation:shine 3.4s ease-in-out infinite}
+@keyframes shine{0%,60%{left:-60%}100%{left:140%}}
+.mini-links{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;font-size:10px;color:rgba(255,255,255,.5)}
+.mini-links a{border-bottom:1px dashed rgba(255,255,255,.34);padding-bottom:2px}
+.mini-links a:hover{color:#fff;border-color:var(--pink)}
+.hint{font-size:9.5px;letter-spacing:.16em;color:rgba(255,255,255,.4);animation:float 2.4s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(4px);opacity:.65}}
+.big-num{font-size:clamp(78px,25vw,158px);font-weight:800;line-height:.94;letter-spacing:-.045em;
+  font-variant-numeric:tabular-nums;text-shadow:0 10px 60px rgba(255,45,120,.3)}
+.big-num .pct{font-size:.48em;vertical-align:top;line-height:1.3;margin-left:.04em}
+.big-label{font-size:clamp(14px,4.2vw,21px);letter-spacing:.4em;text-indent:.4em;color:rgba(255,255,255,.88)}
+.big-question{margin-top:4px;font-size:clamp(20px,5.8vw,31px);font-weight:600;letter-spacing:.03em}
+.big-question em{font-style:normal;background:linear-gradient(100deg,var(--pink),var(--orange));
+  -webkit-background-clip:text;background-clip:text;color:transparent}
+.charts{display:flex;align-items:center;justify-content:center;gap:clamp(6px,2.4vw,16px);width:100%;max-width:440px}
+.ring-card{position:relative;flex:1 1 0;max-width:180px}
+.ring{display:block;width:100%;height:auto;transform:rotate(-90deg)}
+.ring-track{fill:none;stroke:rgba(255,255,255,.09);stroke-width:16}
+.ring-value{fill:none;stroke:url(#gradA);stroke-width:16;stroke-linecap:round;stroke-dasharray:490.088;stroke-dashoffset:154.87}
+.page.active .ring-value{animation:ringIn 1.9s cubic-bezier(.2,.8,.2,1) both}
+@keyframes ringIn{from{stroke-dashoffset:490.088}to{stroke-dashoffset:154.87}}
+.ring-ghost{fill:none;stroke:rgba(255,255,255,.18);stroke-width:14;stroke-linecap:round;stroke-dasharray:5 12;
+  transform-origin:100px 100px;animation:spin 26s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ring-center{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:3px;white-space:nowrap}
+.ring-center b{font-size:clamp(18px,5.2vw,26px);font-weight:800;font-variant-numeric:tabular-nums}
+.ring-center small{font-size:9.5px;letter-spacing:.1em;color:rgba(255,255,255,.5)}
+.ring-card.q .ring-center b{font-size:clamp(32px,9.5vw,50px);
+  background:linear-gradient(100deg,var(--pink),var(--orange));-webkit-background-clip:text;background-clip:text;color:transparent}
+.legend{display:flex;flex-direction:column;gap:4px;margin-top:7px;font-size:10px;color:var(--muted)}
+.legend div{display:flex;align-items:center;justify-content:center;gap:5px}
+.legend i{width:7px;height:7px;border-radius:2px;display:inline-block}
+.legend b{color:#fff;font-weight:600;font-variant-numeric:tabular-nums}
+.vs{flex:0 0 auto;display:grid;place-items:center;width:clamp(26px,7.5vw,34px);height:clamp(26px,7.5vw,34px);
+  border-radius:50%;border:1px solid rgba(255,255,255,.24);font-size:9.5px;color:rgba(255,255,255,.65)}
+.note{max-width:440px;margin:0;font-size:10px;line-height:1.65;color:rgba(255,255,255,.46);
+  border-left:2px solid rgba(255,45,120,.6);padding-left:9px;text-align:left}
+
+/* ---------- 弹窗 / 提示 ---------- */
+.modal{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;padding:18px;
+  background:rgba(4,3,10,.82);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.modal.on{display:flex;animation:fade .25s}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.modal-box{width:min(430px,94vw);max-height:78vh;overflow-y:auto;background:#141021;
+  border:1px solid rgba(255,45,120,.38);border-radius:18px;padding:20px;box-shadow:0 24px 80px rgba(0,0,0,.65)}
+.modal-box h3{margin:0 0 4px;font-size:17px}
+.modal-box .k{font-size:9.5px;letter-spacing:.16em;color:var(--pink);margin-bottom:10px}
+.modal-box p{font-size:11.5px;line-height:1.75;color:rgba(255,255,255,.78);margin:0 0 9px}
+.modal-box ul{margin:0 0 10px;padding-left:17px;font-size:11px;line-height:1.7;color:rgba(255,255,255,.75)}
+.modal-box li{margin-bottom:4px}
+.modal-close{display:block;margin-top:12px;width:100%;padding:9px;border-radius:999px;
+  border:1px solid var(--line);font-size:11px}
+.toast{position:fixed;z-index:70;left:50%;bottom:9%;transform:translateX(-50%) translateY(10px);opacity:0;
+  padding:10px 18px;border-radius:999px;background:rgba(255,45,120,.92);font-size:11px;pointer-events:none;
+  transition:opacity .3s,transform .3s;white-space:nowrap}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ---------- 导航 / 页脚 / 二维码 ---------- */
+.dots{position:absolute;z-index:30;right:11px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:7px}
+.dot{width:5px;height:5px;padding:0;border-radius:50%;background:rgba(255,255,255,.3);transition:all .35s}
+.dot.on{background:var(--pink);height:14px;border-radius:3px;box-shadow:0 0 10px rgba(255,45,120,.8)}
+.footer{position:absolute;z-index:30;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);left:0;right:0;text-align:center;
+  font-size:9.5px;letter-spacing:.1em;color:rgba(255,255,255,.34);pointer-events:none}
+.footer b{color:rgba(255,255,255,.72);font-weight:600}
+.outro-photo{width:100%;max-width:560px;height:clamp(92px,15vh,138px);flex-shrink:0;overflow:hidden;position:relative;
+  border-radius:14px;border:1px solid rgba(255,255,255,.16);box-shadow:0 18px 50px rgba(0,0,0,.45)}
+.outro-photo img{width:100%;height:100%;object-fit:cover;object-position:center 52%;display:block}
+.outro-photo::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(90deg,rgba(255,45,120,.18),transparent 45%,rgba(62,230,214,.16))}
+.sum-list{display:flex;flex-direction:column;gap:8px;width:100%;text-align:left}
+.sum-row{display:grid;grid-template-columns:92px minmax(0,1fr);gap:10px;align-items:start;
+  padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.03)}
+.sum-row b{font-size:11px;line-height:1.6;color:var(--orange);letter-spacing:.02em}
+.sum-row p{margin:0;font-size:10px;line-height:1.65;color:rgba(255,255,255,.72)}
+.sum-end{margin:10px 0 0;font-size:11px;line-height:1.6;font-weight:600;text-align:center;
+  letter-spacing:.04em;color:#fff}
+
+/* ---------- 宽屏侧栏：栏目信息 + 本页已核实数据便签 ---------- */
+.rail{position:absolute;z-index:4;top:50%;transform:translateY(-50%);
+  width:min(15vw,180px,calc(50vw - var(--cw)/2 - 40px));
+  display:none;flex-direction:column;gap:13px;pointer-events:none}
+/* 紧贴内容栏外侧 26px，宽度随可用空间收缩，任何屏宽都不与内容重叠 */
+.rail-l{right:calc(50% + var(--cw)/2 + 26px);align-items:flex-start;text-align:left}
+.rail-r{left:calc(50% + var(--cw)/2 + 26px);align-items:flex-end;text-align:right}
+.rail-num{font-size:clamp(46px,5vw,72px);font-weight:800;line-height:.9;letter-spacing:-.05em;
+  background:linear-gradient(100deg,rgba(255,45,120,.9),rgba(255,155,69,.55));
+  -webkit-background-clip:text;background-clip:text;color:transparent}
+.rail-en{font-size:9.5px;letter-spacing:.24em;color:rgba(255,255,255,.42);text-transform:uppercase;line-height:1.6}
+.rail-cn{font-size:12px;letter-spacing:.08em;color:rgba(255,255,255,.68);line-height:1.6}
+.rail-line{width:1px;height:clamp(64px,11vh,110px);
+  background:linear-gradient(180deg,rgba(255,45,120,.75),rgba(255,155,69,.06));margin:2px 0 2px 6px}
+.rail-ticks{display:flex;gap:4px;align-items:flex-start;height:20px}
+.rail-ticks i{display:block;width:3px;height:10px;border-radius:2px;background:rgba(255,255,255,.18)}
+.rail-ticks i:nth-child(3n){height:20px;background:rgba(255,45,120,.55)}
+.rail-stat{width:100%;padding:9px 11px;border:1px solid rgba(255,255,255,.12);border-radius:10px;
+  border-right:2px solid rgba(255,45,120,.6);background:rgba(255,255,255,.035)}
+.rail-stat b{display:block;font-size:clamp(17px,1.7vw,23px);font-weight:800;font-variant-numeric:tabular-nums;
+  color:var(--orange);line-height:1.2}
+.rail-stat span{display:block;font-size:9.5px;line-height:1.5;color:rgba(255,255,255,.5);margin-top:3px}
+
+@media (min-width:800px){
+  .page::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;
+    background:linear-gradient(90deg,rgba(8,7,15,.5),transparent 13%,transparent 87%,rgba(8,7,15,.5))}
+}
+/* ---------- 宽屏铺开：缩小两侧留白 + 放大图例等小字 ---------- */
+@media (min-width:1000px){
+  :root{--cw:min(880px,76vw)}
+  .page-inner:not(.dense){gap:clamp(7px,1.3vh,14px)}
+  .charts{max-width:520px}
+  .ring-card{max-width:210px}
+  .funnel{max-width:430px}
+  .note{max-width:540px}
+  .page-inner:not(.dense) .legend{font-size:11.5px}
+  .page-inner:not(.dense) .legend-row{font-size:11px}
+  .page-inner:not(.dense) .legend b{font-size:12px}
+  .page-inner:not(.dense) .bar-lab{font-size:11px}
+  .page-inner:not(.dense) .bar-val{font-size:12px}
+  .page-inner:not(.dense) .cmp-row .lbl{font-size:12px}
+  .page-inner:not(.dense) .cmp-row .val{font-size:12.5px}
+  .page-inner:not(.dense) .tag,
+  .page-inner:not(.dense) .chip{font-size:11.5px}
+  .page-inner:not(.dense) .fn-layer{font-size:12px}
+  .page-inner:not(.dense) .fn-layer small{font-size:10px}
+  .page-inner:not(.dense) .ring-center small{font-size:11px}
+  .page-inner:not(.dense) .src{font-size:10px}
+  .page-inner:not(.dense) .panel-h b{font-size:14px}
+  .page-inner:not(.dense) .panel-h span{font-size:10.5px}
+  .page-inner:not(.dense) .city-card p{font-size:10px}
+  .page-inner:not(.dense) .cond p{font-size:11px}
+  .page-inner:not(.dense) .sec-sub{font-size:clamp(11px,3vw,15px)}
+  .page-inner:not(.dense) .btn{font-size:12px}
+  .sum-row b{font-size:12px}
+  .sum-row p{font-size:11px}
+  .sum-end{font-size:12px}
+  .page-inner:not(.dense) .hint,
+  .page-inner:not(.dense) .mini-links{font-size:11px}
+  .src-list a,.src-list span{font-size:10.5px}
+}
+@media (min-width:1200px){
+  :root{--cw:min(820px,70vw)} .rail{display:flex}
+  /* 内容最密的两页在宽屏下略微收紧，减少内部滚动 */
+  .page-inner.dense{gap:5px}
+  .page-inner.dense .panel{padding:8px 12px}
+  .page-inner.dense .src{line-height:1.4}
+}
+@media (min-width:1440px){:root{--cw:min(880px,76vw)}}
+@media (min-width:1600px){:root{--cw:min(980px,68vw)}}
+/* 矮屏（笔记本浏览器视口常见高度）压缩纵向间距，避免放大字号后需要滚动 */
+@media (min-width:1000px) and (max-height:760px){
+  .page-inner{padding-top:calc(env(safe-area-inset-top,0px) + 52px)}
+  .page-inner:not(.dense){gap:6px}
+  .page-inner:not(.dense) .src{font-size:9.5px}
+  .page-inner:not(.dense) .sec-sub{font-size:clamp(11px,3vw,13.5px)}
+}
+/* 尾页同时承载总结与来源清单，适度收紧信息密度，保证按钮不被挤出首屏 */
+#page9 .outro-photo{height:92px}
+#page9 .panel{padding:9px 12px}
+#page9 .sum-list{gap:6px}
+#page9 .sum-row{padding:6px 10px}
+#page9 .sum-end{margin:7px 0 0}
+#page9 .src-list{gap:3px}
+#page9 .src-list a,#page9 .src-list span{font-size:10px;line-height:1.4;padding-bottom:3px}
+@media (max-height:760px){#page9 .outro-photo{height:70px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- <audio id="bgmFile" src="assets/music.mp3" loop preload="auto"></audio> -->
+
+  <header class="topbar">
+    <div class="brand"><b>节拍里的增长</b> &nbsp;/&nbsp; NEW MEDIA DATA</div>
+    <button class="music-btn" id="musicBtn" type="button" aria-pressed="false" aria-label="背景音乐开关">
+      <span class="eq"><i></i><i></i><i></i><i></i></span><span class="mtxt">音乐 关</span>
+    </button>
+  </header>
+
+  <main class="pages" id="pages">
+
+    <!-- ========== 1 封面 ========== -->
+    <section class="page" id="page1" style="top:0" aria-label="封面页">
+      <img class="p1-img" src="assets/cover.jpg" alt="音乐节现场人群剪影与舞台灯光">
+      <div class="p1-veil"></div><div class="p1-glow"></div><div class="p1-scan"></div>
+      <div class="page-inner">
+        <div class="eyebrow reveal" style="--d:.05s"><span class="ci"></span>新媒体数据分析与应用 · 期末作品</div>
+        <div class="kicker reveal" style="--d:.12s"><span class="pulse"></span>2026 / 文旅经济数字观察</div>
+        <div class="reveal" style="--d:.2s">
+          <h1 class="grad-text">节拍里的增长</h1>
+          <p class="title-sub">从音乐节流量到<span>城市文旅经济</span>的数字观察</p>
+        </div>
+        <div class="neon-line reveal" style="--d:.32s"></div>
+        <p class="subtitle reveal" style="--d:.38s">一场音乐节与一座城市的文旅账本</p>
+        <div class="wave reveal" style="--d:.46s" aria-hidden="true">
+          <i style="animation-delay:0s"></i><i style="animation-delay:.12s"></i><i style="animation-delay:.24s"></i>
+          <i style="animation-delay:.36s"></i><i style="animation-delay:.48s"></i><i style="animation-delay:.6s"></i>
+          <i style="animation-delay:.72s"></i><i style="animation-delay:.84s"></i><i style="animation-delay:.3s"></i>
+        </div>
+        <div class="reveal" style="--d:.54s"><a href="#page2" class="cta" id="startBtn" data-go="1">开始算账 <span class="arrow">→</span></a></div>
+        <div class="mini-links reveal" style="--d:.62s">
+          <a href="https://capa.com.cn/" target="_blank" rel="noopener noreferrer">行业数据参考：中国演出行业协会 ↗</a>
+          <span>下滑 / 点击按钮翻页</span>
+        </div>
+        <div class="hint reveal" style="--d:.7s">SCROLL ↓</div>
+      </div>
+    </section>
+
+    <!-- ========== 2 开场钩子 ========== -->
+    <section class="page" id="page2" style="top:100%" aria-label="开场钩子">
+      <div class="p2-bg"></div>
+      <div class="page-inner">
+        <div class="eyebrow reveal" style="--d:.05s"><span class="ci"></span>02 / OPENING HOOK · 开场钩子</div>
+        <div class="reveal" style="--d:.12s">
+          <div class="big-num"><span class="grad-text" id="bigNum">68.4</span><span class="pct">%</span></div>
+          <div class="big-label">跨 城 观 演</div>
+          <div class="big-question">但，<em>过夜了吗？</em></div>
+        </div>
+        <div class="charts reveal" style="--d:.24s">
+          <div class="ring-card">
+            <svg class="ring" viewBox="0 0 200 200" role="img" aria-label="2025 年大型音乐节跨城观演占比 68.4%">
+              <defs><linearGradient id="gradA" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#ff2d78"/><stop offset="100%" stop-color="#ff9b45"/></linearGradient></defs>
+              <circle class="ring-track" cx="100" cy="100" r="78"/>
+              <circle class="ring-value" cx="100" cy="100" r="78"/>
+            </svg>
+            <div class="ring-center"><b>68.4%</b><small>跨城</small></div>
+            <div class="legend">
+              <div><i style="background:#ff2d78"></i>跨城观演 <b>68.4%</b></div>
+              <div><i style="background:rgba(255,255,255,.18)"></i>本地观演 <b>31.6%</b></div>
+            </div>
+          </div>
+          <div class="vs">VS</div>
+          <div class="ring-card q">
+            <svg class="ring" viewBox="0 0 200 200" role="img" aria-label="过夜率设问，待后续拆解">
+              <circle class="ring-track" cx="100" cy="100" r="78"/><circle class="ring-ghost" cx="100" cy="100" r="78"/>
+            </svg>
+            <div class="ring-center"><b>?</b><small>过夜率</small></div>
+            <div class="legend">
+              <div><i style="background:#3ee6d6"></i>70%+ 跨城观众停留 2 天以上</div>
+              <div><i style="background:rgba(255,255,255,.18)"></i>停留 ≠ 过夜，仍待拆解</div>
+            </div>
+          </div>
+        </div>
+        <p class="note reveal" style="--d:.38s">口径：68.4% 为 2025 年大型音乐节（5000 人以上）跨城观演占比，同比提升 6.2 个百分点；停留数据为平台调研口径。来源：中国演出行业协会 × 灯塔专业版《2025 现场音乐演出市场分析报告》。</p>
+        <div class="btn-row reveal" style="--d:.48s"><a href="#page3" class="btn" data-go="2">继续看：谁来了 →</a></div>
+      </div>
+    </section>
+
+    <!-- ========== 3 谁来了 ========== -->
+    <section class="page" id="page3" style="top:200%" aria-label="谁来了">
+      <div class="p3-bg"></div>
+      <div class="page-inner">
+        <div class="eyebrow reveal" style="--d:.04s"><span class="ci"></span>03 / WHO CAME · 谁来了？</div>
+        <div class="reveal" style="--d:.1s"><h2 class="sec-title grad-text">谁来了？</h2><p class="sec-sub">从两座城市的乐迷籍贯，看跨城半径</p></div>
+        <div class="panel reveal" style="--d:.16s">
+          <div class="panel-h"><b>两场头部音乐节的观众来源</b><span>2026 国庆档</span></div>
+          <div class="bars">
+            <div class="bar-group"><div class="bar-val">95%</div><div class="bar-col"><div class="bar-fill" style="--h:95%"></div></div><div class="bar-lab">常州·市外</div></div>
+            <div class="bar-group"><div class="bar-val">70%</div><div class="bar-col"><div class="bar-fill" style="--h:70%"></div></div><div class="bar-lab">常州·省外</div></div>
+            <div class="bar-group"><div class="bar-val">90%</div><div class="bar-col"><div class="bar-fill alt" style="--h:90%"></div></div><div class="bar-lab">泸州·市外</div></div>
+            <div class="bar-group"><div class="bar-val">50%</div><div class="bar-col"><div class="bar-fill alt" style="--h:50%"></div></div><div class="bar-lab">泸州·省外</div></div>
+          </div>
+          <div class="legend-row"><span><i style="background:#ff2d78"></i>常州太湖湾（13 万人次）</span><span><i style="background:#8a5bff"></i>泸州银河左岸（超 20 万人次）</span></div>
+        </div>
+        <div class="panel reveal" style="--d:.24s">
+          <div class="panel-h"><b>城市能级决定跨城半径</b><span>2024 大演报告</span></div>
+          <div class="compare">
+            <div class="cmp-row"><span class="lbl">二线城市演出 · 跨省观演占比</span><span class="val hl">44.2%</span>
+              <div class="cmp-track"><div class="cmp-fill" style="--w:44.2%"></div></div></div>
+            <div class="cmp-row"><span class="lbl">四线城市演出 · 省内跨城占比</span><span class="val hl2">48.5%</span>
+              <div class="cmp-track"><div class="cmp-fill cy" style="--w:48.5%"></div></div></div>
+          </div>
+          <p class="src" style="margin:9px 0 0">同期全国：大型音乐节跨城 <b>68.4%</b>、大型演唱会跨省 <b>64.6%</b>（2025 报告）；观众中女性 <b>70%</b>、18–34 岁 <b>71.8%</b>。</p>
+        </div>
+        <div class="panel reveal" style="--d:.32s">
+          <div class="panel-h"><b>驱动跨城的四个因素</b><span>观众选择占比均 &gt; 35%</span></div>
+          <div class="chips" style="justify-content:flex-start">
+            <span class="chip">演出类型</span><span class="chip">演出内容</span><span class="chip">明星效应</span><span class="chip">演出口碑</span>
+          </div>
+          <p class="src" style="margin:9px 0 0">来源：<b>中国演出行业协会 × 灯塔专业版</b>《2024 大型营业性演出市场趋势及特点分析》《2025 现场音乐演出市场分析报告》；常州、泸州数据据新华日报、央广网、新音乐产业观察报道。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== 4 转化链条 ========== -->
+    <section class="page" id="page4" style="top:300%" aria-label="转化链条">
+      <div class="p4-bg"></div>
+      <div class="page-inner">
+        <div class="eyebrow reveal" style="--d:.04s"><span class="ci"></span>04 / THE CHAIN · 转化链条</div>
+        <div class="reveal" style="--d:.1s"><h2 class="sec-title">从草坪到全城</h2><p class="sec-sub">四环转化链：流失最重的是「观演 → 过夜」</p></div>
+        <div class="funnel reveal" style="--d:.18s">
+          <div class="fn-layer" style="--w:100%" data-modal="arrive">① 跨城购票 <small>68.4% 来自外地</small></div>
+          <div class="fn-layer" style="--w:86%" data-modal="arrive">② 到场观演 <small>3 小时的现场</small></div>
+          <div class="fn-layer hot" style="--w:70%" data-modal="stay"><span class="fn-badge">最大流失</span>③ 停留 / 过夜 <small>决定城市能否接住</small></div>
+          <div class="fn-layer" style="--w:56%" data-modal="ticket">④ 城市消费 <small>1:6.85 带动系数</small></div>
+        </div>
+        <div class="chips reveal" style="--d:.26s">
+          <button class="chip" data-modal="jiebo">交通接驳</button>
+          <button class="chip" data-modal="ticket">票根经济</button>
+          <button class="chip" data-modal="stay">延时 / 停留</button>
+          <button class="chip" data-modal="case">城市案例</button>
+        </div>
+        <p class="note reveal" style="--d:.34s">链条为方法示意，各层比例不代表统一统计口径；点击层级或标签可查看可核实案例与来源。行业测算 1:6.85 为「关联消费 / 票房」比值，不等于城市净增量。</p>
+        <p class="src reveal" style="--d:.4s">来源：中国演出行业协会 2025 年全国演出市场简报、常州市文广旅局人大建议答复、央广网 / 新华日报 / 无锡日报报道、美团旅行《2025 年五一观演旅游洞察报告》。</p>
+      </div>
+    </section>
+
+    <!-- ========== 5 中小城市 ========== -->
+    <section class="page" id="page5" style="top:400%" aria-label="中小城市">
+      <div class="p5-bg"></div>
+      <div class="page-inner">
+        <div class="eyebrow reveal" style="--d:.04s"><span class="ci"></span>05 / SMALLER CITIES · 中小城市</div>
+        <div class="reveal" style="--d:.1s"><h2 class="sec-title">下沉的舞台，未必下沉的收益</h2><p class="sec-sub">三四线拿走了场次，但票房增速没跟上</p></div>
+        <div class="panel reveal" style="--d:.16s">
+          <div class="panel-h"><b>2025 三四线城市大型音乐节占比变化</b><span>较 2024 年</span></div>
+          <div class="bars">
+            <div class="bar-group"><div class="bar-val">+11.8</div><div class="bar-col"><div class="bar-fill" style="--h:100%"></div></div><div class="bar-lab">场次占比</div></div>
+            <div class="bar-group"><div class="bar-val">+5.8</div><div class="bar-col"><div class="bar-fill alt" style="--h:49%"></div></div><div class="bar-lab">票房占比</div></div>
+            <div class="bar-group"><div class="bar-val">34.9%</div><div class="bar-col"><div class="bar-fill alt" style="--h:35%"></div></div><div class="bar-lab">2024 场次占比</div></div>
+            <div class="bar-group"><div class="bar-val">29.1%</div><div class="bar-col"><div class="bar-fill alt" style="--h:29%"></div></div><div class="bar-lab">2024 票房占比</div></div>
+          </div>
+          <p class="src" style="margin:8px 0 0">前两柱为占比提升幅度（百分点，2025 报告）；后两柱为 2024 年占比水平（2024 大演报告），两栏口径不同、请勿直接相加。含义：场次扩散快于票房，单场产出被摊薄。</p>
+        </div>
+        <div class="city-grid reveal" style="--d:.24s">
+          <div class="city-card"><b>常州</b><div class="num">超 30 亿</div><p>2025 年 21 场大型音乐节及演唱会、近 70 万人次带动的综合消费；连续 4 年音乐节城市票房第一。</p></div>
+          <div class="city-card"><b>贵阳</b><div class="num">约 46 亿</div><p>2025 年 41 场大型演出、超 125 万人次、省外 55%、票房 8 亿元带动的综合消费；跨城观演 79.4%。</p></div>
+          <div class="city-card"><b>石家庄</b><div class="num">11 亿</div><p>2025 年大型演出观众 39.3 万人次、外地占 60.8% 带动的消费；草莓音乐节带动住宿 17.38 万人次。</p></div>
+        </div>
+        <p class="note reveal" style="--d:.32s">口径提醒：各地「带动消费」多为地方文旅部门或主办方自测算，未公开统一方法，且通常包含办节自身投入与本地居民原有消费，<b>不同城市不可直接横向相加</b>。</p>
+        <p class="src reveal" style="--d:.38s">来源：灯塔专业版 / 北京青年报（2025 报告解读）、常州市文广旅局人大建议答复、贵阳市文旅局 2025 年工作总结、河北日报。</p>
+      </div>
+    </section>
+
+    <!-- ========== 6 可持续性 ========== -->
+    <section class="page" id="page6" style="top:500%" aria-label="可持续性">
+      <div class="p6-bg"></div>
+      <div class="page-inner dense">
+        <div class="eyebrow reveal" style="--d:.04s"><span class="ci"></span>06 / SUSTAINABILITY · 可持续性</div>
+        <div class="reveal" style="--d:.1s"><h2 class="sec-title">增长，还是涨价？</h2><p class="sec-sub">票房 +22.0%，人次 −6.1%；2026 上半年场次 −41.2%</p></div>
+        <div class="panel reveal" style="--d:.16s">
+          <div class="panel-h"><b>大型音乐节：票房与人次背离</b><span>2024 → 2025</span></div>
+          <svg class="svg-chart" viewBox="0 0 320 150" role="img" aria-label="2024 至 2025 年票房与人次双轴对比图">
+            <defs><linearGradient id="barG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ff2d78"/><stop offset="100%" stop-color="#ff9b45"/></linearGradient></defs>
+            <g stroke="rgba(255,255,255,.10)" stroke-width="1"><line x1="38" y1="20" x2="300" y2="20"/><line x1="38" y1="60" x2="300" y2="60"/><line x1="38" y1="100" x2="300" y2="100"/><line x1="38" y1="120" x2="300" y2="120"/></g>
+            <rect x="78" y="63" width="46" height="57" rx="4" fill="url(#barG)" opacity=".72"/>
+            <rect x="196" y="45" width="46" height="75" rx="4" fill="url(#barG)"/>
+            <polyline points="101,44 219,58" fill="none" stroke="#3ee6d6" stroke-width="2.5" stroke-linecap="round"/>
+            <circle cx="101" cy="44" r="4" fill="#3ee6d6"/><circle cx="219" cy="58" r="4" fill="#3ee6d6"/>
+            <g fill="rgba(255,255,255,.78)" font-size="10">
+              <text x="78" y="137" text-anchor="middle">2024</text><text x="196" y="137" text-anchor="middle">2025</text>
+              <text x="101" y="57" text-anchor="middle" fill="#ffb37a">23.7亿</text><text x="219" y="39" text-anchor="middle" fill="#ffb37a">28.9亿</text>
+              <text x="101" y="36" text-anchor="middle" fill="#3ee6d6">581.1万</text><text x="274" y="76" text-anchor="middle" fill="#3ee6d6">545.6万</text>
+            </g>
+            <g fill="rgba(255,255,255,.4)" font-size="9"><text x="6" y="18">票房</text><text x="6" y="112">人次</text><text x="262" y="18">+22.0%</text><text x="262" y="112" fill="#3ee6d6">−6.1%</text></g>
+          </svg>
+          <p class="src">2025 场均票房 528.2 万（+21.6%）、均价 529.5 元、TOP10 IP 占 45.5%。来源：2025 现场音乐演出市场分析报告。</p>
+        </div>
+        <div class="panel reveal" style="--d:.24s">
+          <div class="panel-h"><b>2026 的收缩与结构</b><span>上半年 / 国庆档</span></div>
+          <div class="compare">
+            <div class="cmp-row"><span class="lbl">上半年大型音乐节举办数量</span><span class="val hl2">−34.8%</span><div class="cmp-track"><div class="cmp-fill cy" style="--w:34.8%"></div></div></div>
+            <div class="cmp-row"><span class="lbl">上半年演出场次</span><span class="val hl2">−41.2%</span><div class="cmp-track"><div class="cmp-fill cy" style="--w:41.2%"></div></div></div>
+            <div class="cmp-row"><span class="lbl">国庆档票房（80 场 / 2.56 亿）</span><span class="val hl2">−43.7%</span><div class="cmp-track"><div class="cmp-fill cy" style="--w:43.7%"></div></div></div>
+            <div class="cmp-row"><span class="lbl">跨城观众全年购票 &gt; 5000 元</span><span class="val hl">15.9%</span><div class="cmp-track"><div class="cmp-fill" style="--w:15.9%"></div></div></div>
+            <div class="cmp-row"><span class="lbl">非跨城观众同口径</span><span class="val">7.6%</span><div class="cmp-track"><div class="cmp-fill" style="--w:7.6%"></div></div></div>
+          </div>
+          <p class="src" style="margin:8px 0 0">上半年 33 场取消 / 延期（道略）；末两行为 2024 大演报告「高客单占比」，<b>不是复购率</b>。</p>
+        </div>
+        <div class="panel reveal" style="--d:.32s">
+          <div class="panel-h"><b>滑块：显现 vs 创造</b><span>拖动切换视角</span></div>
+          <div class="slider-wrap">
+            <div class="slider-titles"><b>显现（毛消费）</b><span>反事实</span><b>创造（净增量）</b></div>
+            <input type="range" id="lens" min="0" max="100" value="0" aria-label="显现与创造视角切换">
+            <div class="slider-out" style="margin-top:10px">
+              <div class="slider-col on" id="lensA"><b>显现</b><div class="big">1 : 6.85</div><p>每 1 元票房撬动 6.85 元关联消费；2025 年拉动超 2200 亿元（行业自测算）。</p></div>
+              <div class="slider-col off" id="lensB"><b>创造</b><div class="big" style="color:var(--cyan)">+2.7%</div><p>212 城面板：每增 1 场超级演唱会，当月异地消费约 +2.7%；普通演唱会不显著。</p></div>
+            </div>
+            <p class="lens-text" id="lensText" style="margin:9px 0 0">显现视角：把跨城观众的毛消费全部算进来，得到 1:6.85 的带动系数与超 2200 亿元关联消费。</p>
+          </div>
+          <p class="src" style="margin:6px 0 0">来源：中国演出行业协会 2025 简报；武汉大学罗知 212 城面板研究。两者口径不同，不可直接比较。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== 7 方法说明 ========== -->
+    <section class="page" id="page7" style="top:600%" aria-label="方法说明">
+      <div class="p7-bg"></div>
+      <div class="page-inner dense">
+        <div class="eyebrow reveal" style="--d:.04s"><span class="ci"></span>07 / METHOD · 方法说明</div>
+        <div class="reveal" style="--d:.1s"><h2 class="sec-title">怎么证明是「增量」？</h2><p class="sec-sub">DID 双重差分 + 事件研究：差的是一个反事实</p></div>
+        <div class="panel reveal" style="--d:.16s">
+          <div class="panel-h"><b>事件研究示意图</b><span>方法示意，非真实估计值</span></div>
+          <svg class="svg-chart" viewBox="0 0 320 155" role="img" aria-label="处理组与反事实对照组的事件研究示意图">
+            <g stroke="rgba(255,255,255,.12)" stroke-width="1"><line x1="30" y1="18" x2="30" y2="125"/><line x1="30" y1="125" x2="305" y2="125"/>
+              <line x1="30" y1="80" x2="305" y2="80" stroke-dasharray="3 4"/></g>
+            <line x1="168" y1="18" x2="168" y2="125" stroke="rgba(255,45,120,.55)" stroke-width="1.5" stroke-dasharray="4 4"/>
+            <rect x="168" y="46" width="112" height="34" fill="rgba(255,45,120,.10)"/>
+            <polyline points="45,88 86,86 127,84 168,82 209,58 250,52 291,50" fill="none" stroke="#ff7a4d" stroke-width="2.5" stroke-linejoin="round"/>
+            <polyline points="45,88 86,85 127,83 168,80 209,78 250,76 291,74" fill="none" stroke="#3ee6d6" stroke-width="2" stroke-dasharray="6 5"/>
+            <g fill="rgba(255,255,255,.6)" font-size="9"><text x="30" y="142">−3</text><text x="90" y="142">−2</text><text x="140" y="142">−1</text>
+              <text x="166" y="142" fill="#ff7a9f">0</text><text x="205" y="142">+1</text><text x="247" y="142">+2</text><text x="286" y="142">+3</text></g>
+            <g font-size="9"><text x="172" y="36" fill="#ff7a9f" font-size="8">DID = 处理组 − 对照组</text>
+              <text x="34" y="26" fill="rgba(255,255,255,.55)">城市月消费</text><text x="238" y="70" fill="#3ee6d6">反事实（对照）</text></g>
+          </svg>
+          <p class="src" style="margin:6px 0 0">事前趋势平行是 DID 的前提；事件研究看的是演出前后逐期的动态效应，而非简单地把节日期间消费全部归因给音乐节。</p>
+        </div>
+        <div class="panel reveal" style="--d:.24s">
+          <div class="panel-h"><b>可对照的分组事实</b><span>Split / 分组观察</span></div>
+          <div class="compare">
+            <div class="cmp-row"><span class="lbl">泸州五一 · 重点餐饮营业额同比</span><span class="val hl">+50%</span><div class="cmp-track"><div class="cmp-fill" style="--w:50%"></div></div></div>
+            <div class="cmp-row"><span class="lbl">佛山 · 跨城观众当地消费 &gt; 500 元</span><span class="val hl">85.3%</span><div class="cmp-track"><div class="cmp-fill" style="--w:85.3%"></div></div></div>
+            <div class="cmp-row"><span class="lbl">佛山五一 · 5 家星级饭店营收同比</span><span class="val hl">+28.6%</span><div class="cmp-track"><div class="cmp-fill" style="--w:28.6%"></div></div></div>
+            <div class="cmp-row"><span class="lbl">贵阳 · 跨城观众平均停留</span><span class="val hl2">2.34 天</span><div class="cmp-track"><div class="cmp-fill cy" style="--w:58.5%"></div></div></div>
+          </div>
+          <p class="src" style="margin:8px 0 0">以上为分组 / 城市自报的描述性对照，<b>不等于严格因果识别</b>；212 城面板研究显示，超级演唱会当月异地消费约 +2.7%，普通演唱会不显著。</p>
+        </div>
+        <div class="panel reveal" style="--d:.32s">
+          <div class="panel-h"><b>延伸阅读（超链接）</b><span>点击查看来源</span></div>
+          <div class="src-list">
+            <a href="https://capa.com.cn/" target="_blank" rel="noopener noreferrer">中国演出行业协会 官网 ↗</a>
+            <a href="https://news.bjd.com.cn/2026/04/23/11705159.shtml" target="_blank" rel="noopener noreferrer">《2025 现场音乐演出市场分析报告》发布报道 ↗</a>
+            <a href="https://news.youth.cn/jsxw/202504/t20250417_15949355.htm" target="_blank" rel="noopener noreferrer">《2024 大型营业性演出市场趋势及特点分析》发布报道 ↗</a>
+            <a href="https://lingnan.sysu.edu.cn/node/3953" target="_blank" rel="noopener noreferrer">罗知《流量是否能转化为消费？》212 城面板研究 ↗</a>
+            <a href="https://www.changzhou.gov.cn/gi_news/897178349625853" target="_blank" rel="noopener noreferrer">常州市文广旅局 人大建议第 054 号答复 ↗</a>
+          </div>
+        </div>
+        <p class="src reveal" style="--d:.4s">说明：本 H5 为公开报告与媒体报道的整理与可视化，未自行进行 DID 估计；示意图仅为方法演示。</p>
+      </div>
+    </section>
+
+    <!-- ========== 8 结论 ========== -->
+    <section class="page" id="page8" style="top:700%" aria-label="结论">
+      <div class="p8-bg"></div>
+      <div class="page-inner">
+        <div class="eyebrow reveal" style="--d:.04s"><span class="ci"></span>08 / CONCLUSION · 结论</div>
+        <div class="reveal" style="--d:.1s"><h2 class="sec-title grad-text">净增量的三个条件</h2><p class="sec-sub">不是办了音乐节就有增长</p></div>
+        <div class="cond-list reveal" style="--d:.16s">
+          <div class="cond"><div class="idx">01</div><div><b>高跨城、长停留，才有「外来增量」</b>
+            <p>2025 大型音乐节跨城 68.4%；平台调研 70%+ 跨城观众停留 2 天以上，贵阳样本平均停留 2.34 天、人均综合消费近 2000 元。</p></div></div>
+          <div class="cond"><div class="idx">02</div><div><b>头部 IP 与稳定供给，而不是场次数量</b>
+            <p>票房 TOP10 IP 占 45.5%；2026 上半年场次 −41.2%、33 场取消，但太湖湾、银河左岸仍做出单场直接营收破亿、带动周边消费约 7 亿元。</p></div></div>
+          <div class="cond"><div class="idx">03</div><div><b>城市接得住：接驳、票根、延时、住宿</b>
+            <p>常州 45 分钟完成全场疏散、12 类票根覆盖百余家商户；南京「1+3」优惠商户 200→700+；青岛票根 3.0 商户超 800 家。</p></div></div>
+        </div>
+        <div class="rule reveal" style="--d:.26s"></div>
+        <p class="quote reveal" style="--d:.32s">「3 小时的演出能撬动 72 小时的消费，<br>但只有被城市接住的那部分，才叫<span class="hl">增量</span>。」</p>
+        <p class="note reveal" style="--d:.4s">最后一句提醒：1:6.85 是毛消费与票房之比，不是净增量；地方「带动消费」多为自测算、口径不一。严谨的评估要看反事实，而不是节日里的总流水。</p>
+        <div class="btn-row reveal" style="--d:.48s">
+          <button class="btn primary" id="shareBtn">分享这份观察 ↗</button>
+          <a href="#page9" class="btn" data-go="8">小组与数据来源 →</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== 9 尾页 ========== -->
+    <section class="page" id="page9" style="top:800%" aria-label="全篇总结与数据来源">
+      <div class="p9-bg"></div>
+      <div class="page-inner">
+        <div class="eyebrow reveal" style="--d:.04s"><span class="ci"></span>09 / RECAP · 总结与来源</div>
+        <div class="outro-photo reveal" style="--d:.1s"><img src="assets/outro.jpg" alt="音乐节现场舞台灯光与观众剪影"></div>
+        <p class="src reveal" style="--d:.16s;text-align:center">节拍落下，增长才刚开始 · 图为音乐节现场氛围示意（AI 生成）</p>
+        <div class="panel reveal" style="--d:.22s">
+          <div class="panel-h"><b>全篇总结</b><span>从 68.4% 到 +2.7%</span></div>
+          <div class="sum-list">
+            <div class="sum-row"><b>流量是真的</b><p>2025 年大型音乐节跨城观演 68.4%，常州市外 95%、泸州市外 90%——音乐节确实把人带进了城市。</p></div>
+            <div class="sum-row"><b>毛消费 ≠ 增量</b><p>1:6.85 是行业自测算的关联消费 / 票房比；212 城面板显示超级演唱会当月异地消费约 +2.7%，普通演唱会不显著。</p></div>
+            <div class="sum-row"><b>承接力定增量</b><p>票房 +22.0% 与人次 −6.1% 背离、上半年场次 −41.2%；净增量取决于停留时长、头部 IP 与接驳、票根、住宿配套。</p></div>
+          </div>
+          <p class="sum-end">看增长要看反事实，看城市要看它接住了多少。</p>
+        </div>
+        <div class="panel reveal" style="--d:.28s">
+          <div class="panel-h"><b>主要数据来源</b><span>公开报告与媒体报道</span></div>
+          <div class="src-list">
+            <a href="https://capa.com.cn/" target="_blank" rel="noopener noreferrer">中国演出行业协会 官网 ↗</a>
+            <a href="https://news.bjd.com.cn/2026/04/23/11705159.shtml" target="_blank" rel="noopener noreferrer">中国演出行业协会 × 灯塔专业版《格局升维 生态延展——2025 现场音乐演出市场分析报告》↗</a>
+            <a href="https://news.youth.cn/jsxw/202504/t20250417_15949355.htm" target="_blank" rel="noopener noreferrer">《竞逐升级 多元发展——2024 大型营业性演出市场趋势及特点分析》↗</a>
+            <a href="https://sc.cnr.cn/scpd/hygc/20261008/t20261008_527836262.shtml" target="_blank" rel="noopener noreferrer">中国演出行业协会《2026 年上半年全国演出市场发展简报》相关报道 ↗</a>
+            <a href="https://www.changzhou.gov.cn/gi_news/897178349625853" target="_blank" rel="noopener noreferrer">常州市文化广电和旅游局 人大建议第 054 号答复 ↗</a>
+            <a href="https://lingnan.sysu.edu.cn/node/3953" target="_blank" rel="noopener noreferrer">武汉大学 罗知《流量是否能转化为消费？》212 城面板研究 ↗</a>
+            <span>其他：道略音乐产业研究院、贵阳市文旅局、河北日报、经济日报、新华日报、央广网、无锡日报、美团旅行、艾媒数据中心公开数据</span>
+          </div>
+        </div>
+        <p class="note reveal" style="--d:.34s">口径声明：本作品为课程作业，数据来自公开报告与媒体报道整理，未自行做因果估计；不同机构统计口径存在差异，同一指标可能数值不同，具体以原始报告为准。</p>
+        <div class="btn-row reveal" style="--d:.42s"><a href="#page1" class="btn" data-go="0">← 回到封面</a></div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="dots" aria-label="页码导航">
+    <button class="dot on" data-go="0" aria-label="第 1 页"></button><button class="dot" data-go="1" aria-label="第 2 页"></button>
+    <button class="dot" data-go="2" aria-label="第 3 页"></button><button class="dot" data-go="3" aria-label="第 4 页"></button>
+    <button class="dot" data-go="4" aria-label="第 5 页"></button><button class="dot" data-go="5" aria-label="第 6 页"></button>
+    <button class="dot" data-go="6" aria-label="第 7 页"></button><button class="dot" data-go="7" aria-label="第 8 页"></button>
+    <button class="dot" data-go="8" aria-label="第 9 页"></button>
+  </nav>
+  <footer class="footer">新媒体数据分析与应用 · 期末作业 &nbsp;｜&nbsp; 第 <b id="pageNow">1</b> / 9 页 &nbsp;·&nbsp; ↑↓ / 滑动翻页</footer>
+</div>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="案例详情">
+  <div class="modal-box" id="modalBox"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  'use strict';
+  var app=document.getElementById('app'), pages=document.getElementById('pages');
+  var total=9, cur=0;
+
+  /* ---------------- 翻页 ---------------- */
+  function reveal(sec){
+    var els=sec.querySelectorAll('.reveal');
+    Array.prototype.forEach.call(els,function(el){el.classList.remove('in');});
+    void sec.offsetWidth;
+    Array.prototype.forEach.call(els,function(el){el.classList.add('in');});
+  }
+  function goTo(i){
+    i=Math.max(0,Math.min(total-1,i));
+    cur=i;
+    pages.style.transform='translateY(-'+(i*100)+'%)';
+    document.getElementById('pageNow').textContent=i+1;
+    Array.prototype.forEach.call(document.querySelectorAll('.dot'),function(d,k){d.classList.toggle('on',k===i);});
+    var sec=document.getElementById('page'+(i+1));
+    Array.prototype.forEach.call(document.querySelectorAll('.page'),function(p){p.classList.remove('active');});
+    sec.classList.add('active');
+    var inner=sec.querySelector('.page-inner'); if(inner) inner.scrollTop=0;
+    closeModal();
+    reveal(sec);
+    if(i===1) setTimeout(runHook,240);
+  }
+  function runHook(){
+    var el=document.getElementById('bigNum'),start=null,dur=1700;
+    function step(t){
+      if(start===null)start=t;
+      var p=Math.min(1,(t-start)/dur),e=1-Math.pow(1-p,3);
+      el.textContent=(68.4*e).toFixed(1);
+      if(p<1)requestAnimationFrame(step);else el.textContent='68.4';
+    }
+    requestAnimationFrame(step);
+    setTimeout(function(){el.textContent='68.4';},2100);
+  }
+  document.getElementById('startBtn').addEventListener('click',function(e){e.preventDefault();startMusic();goTo(1);});
+  Array.prototype.forEach.call(document.querySelectorAll('[data-go]'),function(el){
+    if(el.id==='startBtn')return;
+    el.addEventListener('click',function(e){
+      var h=el.getAttribute('href');
+      if(h&&h.charAt(0)==='#')e.preventDefault();
+      goTo(parseInt(el.getAttribute('data-go'),10));
+    });
+  });
+  var wheelLock=false;
+  window.addEventListener('wheel',function(e){
+    var sc=e.target.closest?e.target.closest('.page-inner'):null;
+    if(sc&&sc.scrollHeight>sc.clientHeight+4){
+      var top=sc.scrollTop<=0,bottom=sc.scrollTop+sc.clientHeight>=sc.scrollHeight-2;
+      if((e.deltaY>0&&!bottom)||(e.deltaY<0&&!top))return;
+    }
+    if(wheelLock||Math.abs(e.deltaY)<12)return;
+    wheelLock=true;goTo(cur+(e.deltaY>0?1:-1));
+    setTimeout(function(){wheelLock=false;},950);
+  },{passive:true});
+  var ty=0;
+  window.addEventListener('touchstart',function(e){ty=e.touches[0].clientY;},{passive:true});
+  window.addEventListener('touchend',function(e){
+    var dy=ty-e.changedTouches[0].clientY;
+    if(Math.abs(dy)>55)goTo(cur+(dy>0?1:-1));
+  },{passive:true});
+  window.addEventListener('keydown',function(e){
+    if(['ArrowDown','PageDown',' '].indexOf(e.key)>-1){e.preventDefault();goTo(cur+1);}
+    if(['ArrowUp','PageUp'].indexOf(e.key)>-1){e.preventDefault();goTo(cur-1);}
+    if(e.key==='Escape')closeModal();
+  });
+
+  /* ---------------- 第 4 页 弹窗 ---------------- */
+  var MODAL={
+    arrive:{k:'① ② 跨城与到场',t:'从「票」到「人」',
+      p:'跨城观演已是主流：2025 年大型音乐节跨城观演占比 68.4%（同比 +6.2pct），大型演唱会跨省 64.6%。但「买到票」只是流量入口，能否抵达、能否顺畅入场，是城市接住流量的第一道门槛。',
+      li:['2026 国庆常州太湖湾音乐节 4 天 13 万人次，市外 95%、省外 70%','泸州银河左岸超 20 万人次，市外首超 90%、省外超 50%','同程旅行：2026 五一泸州酒店预订热度同比近 400%'],
+      s:'来源：中国演出行业协会 × 灯塔专业版 2025 报告；新华日报、央广网、经济日报报道。'},
+    stay:{k:'③ 停留 / 过夜 · 最大流失',t:'把 3 小时变成 72 小时',
+      p:'真正的流失发生在「散场之后」：观众是当晚返程，还是住下来、第二天继续逛？跨城观众普遍在演出地停留 1–3 天，餐饮、交通、购物为主要消费项目，主流消费区间 500–2000 元。',
+      li:['平台调研：70% 以上跨城观众停留 2 天及以上；98.4% 有餐饮支出','贵阳样本：跨城观众平均停留 2.34 天，人均综合消费近 2000 元','美团旅行：形成「3 小时演出撬动 72 小时消费」的联动效应','2026 国庆泸州：中心城区近 100 家酒店满房，单日发送旅客 4.49 万人次破泸州站纪录'],
+      s:'来源：2024 大演报告、灯塔《2025 年贵州省演出市场分析报告》、央广网、美团旅行《2025 五一观演旅游洞察报告》。'},
+    ticket:{k:'④ 票根经济 · 城市消费',t:'一张票变成一张城市通兑券',
+      p:'票根把演出流量导向餐饮、住宿、景区、商圈，是各地最常用的转化工具；「1:6.85」是行业自测算的关联消费 / 票房比，属于毛消费口径，不等于净增量。',
+      li:['常州「一张票根玩转全城」：12 类票根资源覆盖百余家商户','苏州工业园区：近 50 场演唱会带动核心商圈消费近 2000 万元','南京「1+3」优惠：参与经营主体从 200 家增至 700 家以上','青岛「票根经济 3.0」：商户联盟超 800 家；无锡雪浪音乐节 2.7 万乐迷凭票根享 11 家景区优惠'],
+      s:'来源：常州市文广旅局人大建议答复、无锡日报、南京日报、中新网、人民日报客户端。'},
+    jiebo:{k:'交通接驳',t:'散场那 45 分钟',
+      p:'跨城观众最怕「来得了、走不掉」。接驳与延时运营直接决定体验口碑，也决定观众有没有余力留在城市里消费。',
+      li:['常州：地铁延时运营，免费接驳车往返苏锡常，45 分钟完成全场疏散','石家庄：推出免费接驳、地铁延时等便民措施','青岛：多部门协同的交通疏导标准化流程，承受多轮「同日开唱」'],
+      s:'来源：新华日报《一场演唱会带动全城「营业」》、河北日报、中新网。'},
+    case:{k:'城市案例',t:'被接住的流量长什么样',
+      p:'同一档期、同样的行业收缩，头部 IP 与有准备的城市仍做出 10 万+ 人级的体量。',
+      li:['泸州五一：凭票根全市满减，假期重点餐饮营业额 2605 万元（+50%）、文旅综合消费 9850 万元','泸州国庆：直接营收破亿，带动周边消费约 7 亿元；全市线下消费 44.9 亿元','常州 2025：21 场大型演出近 70 万人次，带动综合消费超 30 亿元','2026 国庆档全国音乐节仅 80 场、票房 2.56 亿元（同比 −43.72%），头部却逆势集中'],
+      s:'来源：央广网、经济日报、常州市文广旅局、音乐先声 / 灯塔专业版。'}
+  };
+  var modal=document.getElementById('modal'),modalBox=document.getElementById('modalBox');
+  function openModal(key){
+    var d=MODAL[key];if(!d)return;
+    var h='<div class="k">'+d.k+'</div><h3>'+d.t+'</h3><p>'+d.p+'</p><ul>';
+    Array.prototype.forEach.call(d.li,function(x){h+='<li>'+x+'</li>';});
+    h+='</ul><p class="src">'+d.s+'</p><button class="modal-close" data-close>关闭 ✕</button>';
+    modalBox.innerHTML=h;modal.classList.add('on');
+  }
+  function closeModal(){modal.classList.remove('on');}
+  document.addEventListener('click',function(e){
+    var t=e.target.closest?e.target.closest('[data-modal]'):null;
+    if(t){e.preventDefault();openModal(t.getAttribute('data-modal'));return;}
+    if(e.target.hasAttribute&&e.target.hasAttribute('data-close')){closeModal();return;}
+    if(e.target===modal)closeModal();
+  });
+
+  /* ---------------- 第 6 页 滑块 ---------------- */
+  var lens=document.getElementById('lens');
+  function applyLens(){
+    var v=+lens.value,a=document.getElementById('lensA'),b=document.getElementById('lensB'),t=document.getElementById('lensText');
+    a.style.opacity=(0.4+0.6*(1-v/100)).toFixed(2);b.style.opacity=(0.4+0.6*(v/100)).toFixed(2);
+    a.classList.toggle('on',v<50);a.classList.toggle('off',v>=50);
+    b.classList.toggle('on',v>=50);b.classList.toggle('off',v<50);
+    t.textContent=v<25?'显现视角：毛消费全部计入，得到 1:6.85 与超 2200 亿元关联消费。':
+      v<75?'中间地带：毛消费不等于净增量，差着一个「如果不办音乐节」的反事实。':
+      '创造视角：212 城面板显示，超级演唱会当月异地消费约 +2.7%，普通演唱会不显著。';
+  }
+  lens.addEventListener('input',applyLens);applyLens();
+
+  /* ---------------- 第 8 页 分享 ---------------- */
+  var toast=document.getElementById('toast');
+  function showToast(m){toast.textContent=m||'作品信息已复制，去分享吧';toast.classList.add('on');setTimeout(function(){toast.classList.remove('on');},2200);}
+  document.getElementById('shareBtn').addEventListener('click',function(){
+    var txt='《节拍里的增长——从音乐节流量到城市文旅经济的数字观察》｜新媒体数据分析与应用期末作业 H5：68.4% 跨城观演，1:6.85 带动系数，与 2.7% 的边际增量。';
+    function fallback(){
+      var ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();
+      try{document.execCommand('copy');showToast();}catch(err){showToast('可手动复制标题分享');}
+      document.body.removeChild(ta);
+    }
+    if(navigator.share){navigator.share({title:'节拍里的增长',text:txt}).catch(function(){});}
+    else if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(function(){showToast();}).catch(fallback);}
+    else fallback();
+  });
+
+  /* ---------------- 背景音乐（Web Audio 合成 102BPM 节拍） ---------------- */
+  var ac=null,master=null,noiseBuf=null,timer=null,playing=false,step=0,nextTime=0;
+  var SPB=60/102,SIX=SPB/4;
+  var CHORDS=[{bass:110.00,notes:[220.00,261.63,329.63]},{bass:87.31,notes:[174.61,220.00,261.63]},
+    {bass:130.81,notes:[261.63,329.63,392.00]},{bass:98.00,notes:[196.00,246.94,293.66]}];
+  function makeNoise(){var len=Math.floor(ac.sampleRate),b=ac.createBuffer(1,len,ac.sampleRate),d=b.getChannelData(0);
+    for(var i=0;i<len;i++)d[i]=Math.random()*2-1;return b;}
+  function kick(t){var o=ac.createOscillator(),g=ac.createGain();
+    o.type='sine';o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(48,t+0.16);
+    g.gain.setValueAtTime(0.9,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.30);
+    o.connect(g).connect(master);o.start(t);o.stop(t+0.32);}
+  function hat(t,open){var s=ac.createBufferSource(),hp=ac.createBiquadFilter(),g=ac.createGain(),d=open?0.16:0.055;
+    s.buffer=noiseBuf;hp.type='highpass';hp.frequency.value=7200;
+    g.gain.setValueAtTime(open?0.09:0.13,t);g.gain.exponentialRampToValueAtTime(0.001,t+d);
+    s.connect(hp).connect(g).connect(master);s.start(t);s.stop(t+d+0.02);}
+  function clap(t){var s=ac.createBufferSource(),bp=ac.createBiquadFilter(),g=ac.createGain();
+    s.buffer=noiseBuf;bp.type='bandpass';bp.frequency.value=1800;bp.Q.value=0.8;
+    g.gain.setValueAtTime(0.26,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.14);
+    s.connect(bp).connect(g).connect(master);s.start(t);s.stop(t+0.16);}
+  function bass(t,f){var o=ac.createOscillator(),lp=ac.createBiquadFilter(),g=ac.createGain();
+    o.type='sawtooth';o.frequency.value=f;lp.type='lowpass';
+    lp.frequency.setValueAtTime(420,t);lp.frequency.exponentialRampToValueAtTime(160,t+0.25);
+    g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(0.20,t+0.02);g.gain.exponentialRampToValueAtTime(0.001,t+0.36);
+    o.connect(lp).connect(g).connect(master);o.start(t);o.stop(t+0.4);}
+  function pad(t,notes){notes.forEach(function(f){
+    var o=ac.createOscillator(),lp=ac.createBiquadFilter(),g=ac.createGain();
+    o.type='triangle';o.frequency.value=f;lp.type='lowpass';lp.frequency.value=1100;
+    g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(0.032,t+0.6);g.gain.linearRampToValueAtTime(0.0001,t+SPB*4);
+    o.connect(lp).connect(g).connect(master);o.start(t);o.stop(t+SPB*4+0.1);});}
+  function schedule(){while(nextTime<ac.currentTime+0.12){
+    var s=step%64,bar=Math.floor(s/16),ch=CHORDS[bar];
+    if(s%4===0)kick(nextTime);
+    if(s%4===2)clap(nextTime);
+    if(s%2===0)hat(nextTime,s%8===6);
+    if(s%4===0)bass(nextTime,ch.bass);
+    if(s===bar*16)pad(nextTime,ch.notes);
+    nextTime+=SIX;step++;}}
+  function setUI(on,txt){
+    app.classList.toggle('music-on',!!on);
+    var b=document.getElementById('musicBtn');
+    b.setAttribute('aria-pressed',on?'true':'false');
+    b.querySelector('.mtxt').textContent=txt||(on?'音乐 开':'音乐 关');
+  }
+  function startMusic(){
+    if(playing)return;
+    var f=document.getElementById('bgmFile');
+    if(f&&f.getAttribute('src')){
+      f.volume=0.55;var pr=f.play();
+      if(pr&&pr.then){pr.then(function(){playing=true;setUI(true);}).catch(function(){initSynth();});}
+      else{playing=true;setUI(true);}return;
+    }
+    initSynth();
+  }
+  function initSynth(){
+    try{
+      if(!ac){var AC=window.AudioContext||window.webkitAudioContext;
+        if(!AC){setUI(false,'音乐不可用');return;}
+        ac=new AC();master=ac.createGain();master.gain.value=0.0001;master.connect(ac.destination);noiseBuf=makeNoise();}
+      if(ac.state==='suspended')ac.resume();
+      nextTime=ac.currentTime+0.06;
+      master.gain.cancelScheduledValues(ac.currentTime);
+      master.gain.setValueAtTime(master.gain.value,ac.currentTime);
+      master.gain.linearRampToValueAtTime(0.16,ac.currentTime+1.2);
+      if(!timer)timer=setInterval(schedule,25);
+      playing=true;setUI(true);
+    }catch(e){console.warn('背景音乐初始化失败',e);}
+  }
+  function stopMusic(){
+    if(!playing)return;
+    var f=document.getElementById('bgmFile');if(f)f.pause();
+    if(ac){master.gain.cancelScheduledValues(ac.currentTime);
+      master.gain.setValueAtTime(master.gain.value,ac.currentTime);
+      master.gain.linearRampToValueAtTime(0.0001,ac.currentTime+0.3);}
+    clearInterval(timer);timer=null;playing=false;setUI(false);
+  }
+  document.getElementById('musicBtn').addEventListener('click',function(){playing?stopMusic():startMusic();});
+  document.addEventListener('click',function once(){document.removeEventListener('click',once);if(!playing)startMusic();});
+
+  /* ---------------- 宽屏侧栏 ----------------
+     仅在 ≥1280px 显示（CSS 控制）；所有数值均取自对应页面已核实的数据，不新增数据。 */
+  var RAILS={
+    2:{en:'OPENING HOOK',cn:'跨城，之后呢',stats:[['68.4%','跨城观演占比'],['31.6%','本地观演占比'],['+6.2pct','同比提升']]},
+    3:{en:'WHO CAME',cn:'跨城半径',stats:[['95%','常州市外观众'],['70%','常州省外观众'],['44.2%','二线演出跨省占比']]},
+    4:{en:'THE CHAIN',cn:'从草坪到全城',stats:[['68.4%','跨城购票占比'],['3 小时','现场观演时长'],['1:6.85','关联消费 / 票房']]},
+    5:{en:'SMALLER CITIES',cn:'下沉的舞台',stats:[['+11.8pct','场次占比提升'],['+5.8pct','票房占比提升'],['34.9%','2024 场次占比']]},
+    6:{en:'SUSTAINABILITY',cn:'增长，还是涨价',stats:[['+22.0%','2025 票房同比'],['−6.1%','2025 人次同比'],['−41.2%','上半年演出场次']]},
+    7:{en:'METHOD',cn:'差的是一个反事实',stats:[['+50%','泸州重点餐饮同比'],['85.3%','佛山跨城高消费占比'],['2.34 天','贵阳平均停留']]},
+    8:{en:'CONCLUSION',cn:'净增量的三个条件',stats:[['68.4%','大型音乐节跨城'],['45.5%','票房 TOP10 IP'],['−41.2%','上半年场次']]}
+  };
+  Array.prototype.forEach.call(Object.keys(RAILS),function(k){
+    var sec=document.getElementById('page'+k),d=RAILS[k];
+    if(!sec)return;
+    var num=String(k).length<2?'0'+k:String(k);
+    var ticks='';for(var j=0;j<12;j++)ticks+='<i></i>';
+    var l=document.createElement('div');l.className='rail rail-l';l.setAttribute('aria-hidden','true');
+    l.innerHTML='<span class="rail-num">'+num+'</span><span class="rail-en">'+d.en+'</span>'+
+      '<span class="rail-cn">'+d.cn+'</span><i class="rail-line"></i><span class="rail-ticks">'+ticks+'</span>';
+    var r=document.createElement('div');r.className='rail rail-r';r.setAttribute('aria-hidden','true');
+    var h='';
+    Array.prototype.forEach.call(d.stats,function(x){h+='<div class="rail-stat"><b>'+x[0]+'</b><span>'+x[1]+'</span></div>';});
+    r.innerHTML=h;
+    sec.appendChild(l);sec.appendChild(r);
+  });
+
+  /* ---------------- 初始化 ---------------- */
+  window.scrollTo(0,0);
+  document.getElementById('page1').classList.add('active');
+  reveal(document.getElementById('page1'));
+  try{
+    var pm=location.search.match(/[?&]p=(\d+)/);
+    var t=pm?parseInt(pm[1],10)-1:0;
+    if(t>0)requestAnimationFrame(function(){goTo(t);});
+  }catch(e){}
+})();
+</script>
+</body>
+</html>
