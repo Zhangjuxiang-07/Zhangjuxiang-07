@@ -11,10 +11,10 @@
 
   单文件 H5：双击 index.html 即可打开，无需联网、无需安装依赖。
   要素：音乐（Web Audio 合成 102BPM 节拍，可换 mp3）／图表（SVG+CSS 手绘，无 CDN）／
-        文本／图片（assets/cover.jpg、assets/outro.jpg）／超链接（页内锚点 + 官方与媒体来源）。
+        文本／图片（cover.jpg、outro.jpg）／超链接（页内锚点 + 官方与媒体来源）。
 
   【换背景音乐】把下面注释去掉，音乐文件放 assets 目录即可：
-  <audio id="bgmFile" src="assets/music.mp3" loop preload="auto"></audio>
+  <audio id="bgmFile" src="music.mp3" loop preload="auto"></audio>
 
   【宽屏适配】≥1000px 内容栏加宽、图例等小字放大；≥1200px 在 2–8 页两侧显示栏目信息与数据便签
         （JS 内 RAILS 配置，侧栏紧贴内容栏外侧自适应，数值均取自各页已核实数据，请勿新增未核实数字）。
@@ -379,7 +379,7 @@ h1{margin:0;font-size:clamp(44px,12.8vw,86px);line-height:1.06;font-weight:800;l
 <body>
 <div id="app">
 
-  <!-- <audio id="bgmFile" src="assets/music.mp3" loop preload="auto"></audio> -->
+  <!-- <audio id="bgmFile" src="music.mp3" loop preload="auto"></audio> -->
 
   <header class="topbar">
     <div class="brand"><b>节拍里的增长</b> &nbsp;/&nbsp; NEW MEDIA DATA</div>
@@ -392,7 +392,7 @@ h1{margin:0;font-size:clamp(44px,12.8vw,86px);line-height:1.06;font-weight:800;l
 
     <!-- ========== 1 封面 ========== -->
     <section class="page" id="page1" style="top:0" aria-label="封面页">
-      <img class="p1-img" src="assets/cover.jpg" alt="音乐节现场人群剪影与舞台灯光">
+      <img class="p1-img" src="cover.jpg" alt="音乐节现场人群剪影与舞台灯光">
       <div class="p1-veil"></div><div class="p1-glow"></div><div class="p1-scan"></div>
       <div class="page-inner">
         <div class="eyebrow reveal" style="--d:.05s"><span class="ci"></span>新媒体数据分析与应用 · 期末作品</div>
@@ -669,7 +669,7 @@ h1{margin:0;font-size:clamp(44px,12.8vw,86px);line-height:1.06;font-weight:800;l
       <div class="p9-bg"></div>
       <div class="page-inner">
         <div class="eyebrow reveal" style="--d:.04s"><span class="ci"></span>09 / RECAP · 总结与来源</div>
-        <div class="outro-photo reveal" style="--d:.1s"><img src="assets/outro.jpg" alt="音乐节现场舞台灯光与观众剪影"></div>
+        <div class="outro-photo reveal" style="--d:.1s"><img src="outro.jpg" alt="音乐节现场舞台灯光与观众剪影"></div>
         <p class="src reveal" style="--d:.16s;text-align:center">节拍落下，增长才刚开始 · 图为音乐节现场氛围示意（AI 生成）</p>
         <div class="panel reveal" style="--d:.22s">
           <div class="panel-h"><b>全篇总结</b><span>从 68.4% 到 +2.7%</span></div>
